@@ -1,0 +1,31 @@
+from fastapi import FastAPI, Depends
+from sqlalchemy.orm import Session
+from database import engine, Base , sessionLocal
+from models import User
+
+app = FastAPI()
+
+Base.metadata.create_all(bind=engine)
+
+#Dependency Injection
+
+def get_db():
+    db = sessionLocal()
+
+    try:
+        yield db
+    
+    finally:
+        db.close()
+
+@app.post("/users/")
+def create_user(name : str , db: Session = Depends(get_db)):
+    user = User(name = name)
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
+
+@app.get("/users/")
+def get_users(db: Session = Depends(get_db)):
+    return db.query(User).all()
